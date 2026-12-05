@@ -1,5 +1,9 @@
 # Changelog
 
+# Unreleased
+
+* Declare `bigdecimal` as a runtime dependency. It became a bundled gem in Ruby 3.4, so `require "paquito"` raised `LoadError` in a bundle that didn't already include it.
+
 # 1.0.2
 
 * Cache columns_digest so that its only computed once per record class. (#65)
