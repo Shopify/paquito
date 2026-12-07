@@ -4,6 +4,9 @@ source "https://rubygems.org"
 
 gem "msgpack", ">= 1.5.2"
 
+# This Active Support version passes options removed in json 3.
+gem "json", "< 3"
+
 gem "rake", "~> 13.0"
 gem "activesupport", "~> 8.0.0"
 gem "activerecord", "~> 8.0.0"
