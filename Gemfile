@@ -8,8 +8,6 @@ gemspec
 gem "rake", "~> 13.0"
 gem "activesupport", ">= 7"
 gem "activerecord", ">= 7"
-# The tests use the legacy zone name "Japan", which Ubuntu 26.04 only ships in tzdata-legacy.
-gem "tzinfo-data"
 gem "sqlite3"
 gem "benchmark-ips"
 
