@@ -8,14 +8,14 @@ module Paquito
       hwia: ActiveSupport::HashWithIndifferentAccess.new("foo" => "bar"),
       time_with_zone: ActiveSupport::TimeWithZone.new(
         Time.new(2000, 1, 1, 2, 2, 2, "UTC"),
-        ActiveSupport::TimeZone["Japan"],
+        ActiveSupport::TimeZone["Tokyo"],
       ),
     }
     TYPES = [Symbol, ActiveSupport::HashWithIndifferentAccess, ActiveSupport::TimeWithZone].freeze
     V0_PAYLOAD = "\x82\xD6\x00hwia\xC7\t\a\x81\xA3foo\xA3bar\xC7\x0E\x00" \
-      "time_with_zone\xC7\x11\b\x1A`m8\x00\x00\x00\x00\x00\x00\x00\x00Japan".b.freeze
+      "time_with_zone\xC7\x11\b\x1A`m8\x00\x00\x00\x00\x00\x00\x00\x00Tokyo".b.freeze
     V1_PAYLOAD = "\x82\xD6\x00hwia\xC7\t\a\x81\xA3foo\xA3bar\xC7\x0E\x00" \
-      "time_with_zone\xC7\f\r\xCE8m`\x1A\x00\xA5Japan".b.freeze
+      "time_with_zone\xC7\f\r\xCE8m`\x1A\x00\xA5Tokyo".b.freeze
 
     def self.included(base = nil, &block)
       if base && !block_given?
@@ -69,13 +69,13 @@ module Paquito
 
     test "correctly encodes ActiveSupport::TimeWithZone objects" do
       utc_time = Time.utc(2000, 1, 1, 0, 0, 0, 0.5)
-      time_zone = ActiveSupport::TimeZone["Japan"]
+      time_zone = ActiveSupport::TimeZone["Tokyo"]
 
       with_env("TZ", "America/Los_Angeles") do
         value = ActiveSupport::TimeWithZone.new(utc_time, time_zone)
 
         encoded_value = @codec.dump(value)
-        assert_equal("\xC7\x11\b\x80Cm8\x00\x00\x00\x00\xF4\x01\x00\x00Japan".b, encoded_value)
+        assert_equal("\xC7\x11\b\x80Cm8\x00\x00\x00\x00\xF4\x01\x00\x00Tokyo".b, encoded_value)
 
         decoded_value = @codec.load(encoded_value)
 
@@ -102,13 +102,13 @@ module Paquito
 
     test "correctly encodes ActiveSupport::TimeWithZone objects" do
       utc_time = Time.utc(2000, 1, 1, 0, 0, 0, 0.5)
-      time_zone = ActiveSupport::TimeZone["Japan"]
+      time_zone = ActiveSupport::TimeZone["Tokyo"]
 
       with_env("TZ", "America/Los_Angeles") do
         value = ActiveSupport::TimeWithZone.new(utc_time, time_zone)
 
         encoded_value = @codec.dump(value)
-        assert_equal("\xC7\x0E\r\xCE8mC\x80\xCD\x01\xF4\xA5Japan".b, encoded_value)
+        assert_equal("\xC7\x0E\r\xCE8mC\x80\xCD\x01\xF4\xA5Tokyo".b, encoded_value)
 
         decoded_value = @codec.load(encoded_value)
 

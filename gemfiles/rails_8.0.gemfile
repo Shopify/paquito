@@ -7,6 +7,8 @@ gem "msgpack", ">= 1.5.2"
 gem "rake", "~> 13.0"
 gem "activesupport", "~> 8.0.0"
 gem "activerecord", "~> 8.0.0"
+# Active Support 7.1 and 8.0 pass quirks_mode to JSON.generate, and json 3.0 raises on unknown options.
+gem "json", "< 3"
 gem "sqlite3"
 gem "benchmark-ips"
 
