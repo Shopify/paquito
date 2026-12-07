@@ -7,6 +7,8 @@ gem "msgpack", ">= 1.5.2"
 gem "rake", "~> 13.0"
 gem "activesupport", "~> 7.2.0"
 gem "activerecord", "~> 7.2.0"
+# The tests use the legacy zone name "Japan", which Ubuntu 26.04 only ships in tzdata-legacy.
+gem "tzinfo-data"
 gem "sqlite3"
 gem "benchmark-ips"
 
