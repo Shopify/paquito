@@ -11,19 +11,15 @@ module Paquito
       end
 
       def paquito_columns_digest
-        @paquito_columns_digest ||= Paquito::ActiveRecordCoder.columns_digest(self)
+        schema = respond_to?(:schema_context) ? schema_context : self
+        columns = schema.respond_to?(:mapped_table) ? schema.mapped_table.columns_hash : schema.columns_hash
+        cache = @paquito_columns_digest
+        return cache[1] if cache && cache[0].equal?(columns)
+
+        digest = Paquito::ActiveRecordCoder.columns_hash_digest(columns)
+        @paquito_columns_digest = [columns, digest].freeze
+        digest
       end
-    end
-  end
-
-  module SchemaContextColumnsDigestCache
-    def reload_schema_from_cache(*)
-      super
-      @paquito_columns_digest = nil
-    end
-
-    def paquito_columns_digest
-      @paquito_columns_digest ||= Paquito::ActiveRecordCoder.columns_digest(self)
     end
   end
 end
