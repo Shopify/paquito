@@ -2,6 +2,7 @@ PATH
   remote: .
   specs:
     paquito (1.0.2)
+      bigdecimal
       msgpack (>= 1.5.2)
 
 GEM
