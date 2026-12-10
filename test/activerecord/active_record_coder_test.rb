@@ -108,55 +108,84 @@ class PaquitoActiveRecordCodecTest < PaquitoTest
     )
   end
 
+  test ".dump reuses the digest while the columns are unchanged" do
+    shop = Shop.find_by!(name: "Snow Devil")
+    payload = @codec.dump(shop)
+
+    Digest::MD5.stub(:digest, ->(*) { flunk("The columns digest was recalculated") }) do
+      assert_equal(payload, @codec.dump(shop))
+      assert_equal(shop, @codec.load(payload))
+    end
+  end
+
+  test ".load rejects a previous digest after the model ignores a column" do
+    original_ignored_columns = Shop.ignored_columns
+    shop = Shop.find_by!(name: "Snow Devil")
+    payload = @codec.dump(shop)
+
+    Shop.ignored_columns = ["settings"]
+
+    assert_raises(Paquito::ActiveRecordCoder::ColumnsDigestMismatch) do
+      @codec.load(payload)
+    end
+
+    current_shop = Shop.find(shop.id)
+    current_payload = @codec.dump(current_shop)
+    refute_equal(payload.fetch(1).fetch(3), current_payload.fetch(1).fetch(3))
+    assert_equal(current_shop, @codec.load(current_payload))
+  ensure
+    Shop.ignored_columns = original_ignored_columns
+  end
+
   if defined?(ActiveRecord::ModelSchema::SchemaContext)
-    test "caches the columns digest on each schema context" do
-      first_context = build_schema_context("first")
-      second_context = build_schema_context("second")
+    test ".dump and .load accept a frozen schema context before the first digest" do
+      Shop.reset_column_information
+      shop = Shop.find_by!(name: "Snow Devil")
+      context = Shop.schema_context.freeze
+      assert_predicate(context, :frozen?)
 
-      first_context.stub(:columns_hash, { "id" => Struct.new(:sql_type).new("INTEGER") }) do
-        second_context.stub(:columns_hash, { "id" => Struct.new(:sql_type).new("BIGINT") }) do
-          refute_equal first_context.paquito_columns_digest, second_context.paquito_columns_digest
+      payload = @codec.dump(shop)
+
+      assert_equal(@codec.columns_digest(Shop), payload.fetch(1).fetch(3))
+      assert_equal(shop, @codec.load(payload))
+      assert_same(context, Shop.schema_context)
+    ensure
+      Shop.reset_column_information
+    end
+
+    test ".dump accepts a frozen schema context with direct columns" do
+      shop = Shop.find_by!(name: "Snow Devil")
+      expected_digest = @codec.columns_digest(Shop)
+      context = Struct.new(:columns_hash).new(Shop.columns_hash).freeze
+
+      payload = Shop.stub(:schema_context, context) { @codec.dump(shop) }
+
+      assert_equal(expected_digest, payload.fetch(1).fetch(3))
+      assert_equal(shop, @codec.load(payload))
+    end
+
+    test ".dump and .load use the selected schema context after each switch" do
+      shop = Shop.find_by!(name: "Snow Devil")
+      payload = @codec.dump(shop)
+      alternate_model = Class.new(ActiveRecord::Base)
+      alternate_model.table_name = "shops"
+      alternate_model.ignored_columns = ["settings"]
+      alternate_digest = @codec.columns_digest(alternate_model)
+      alternate_context = alternate_model.schema_context
+
+      Shop.stub(:schema_context, alternate_context) do
+        alternate_payload = @codec.dump(shop)
+
+        assert_equal(alternate_digest, alternate_payload.fetch(1).fetch(3))
+        refute_equal(payload.fetch(1).fetch(3), alternate_payload.fetch(1).fetch(3))
+        assert_equal(shop, @codec.load(alternate_payload))
+        assert_raises(Paquito::ActiveRecordCoder::ColumnsDigestMismatch) do
+          @codec.load(payload)
         end
       end
-    end
 
-    test "a schema reload invalidates the schema context digest" do
-      context = build_schema_context("test")
-      if context.method(:reload_schema_from_cache).super_method
-        columns_hash = { "id" => Struct.new(:sql_type).new("INTEGER") }
-
-        context.stub(:columns_hash, columns_hash) do
-          first_digest = context.paquito_columns_digest
-          columns_hash["name"] = Struct.new(:sql_type).new("varchar")
-          assert_equal first_digest, context.paquito_columns_digest
-
-          context.reload_schema_from_cache
-          refute_equal first_digest, context.paquito_columns_digest
-        end
-      else
-        context = Shop.schema_context
-        context.paquito_columns_digest
-        Shop.send(:reload_schema_from_cache)
-        refute_same context, Shop.schema_context
-      end
-    end
-
-    test "serialization and deserialization use the model schema context" do
-      Shop.schema_context.stub(:paquito_columns_digest, 123) do
-        shop = Shop.find_by!(name: "Snow Devil")
-        payload = @codec.dump(shop)
-
-        assert_equal 123, payload.fetch(1).fetch(3)
-        assert_equal shop, @codec.load(payload)
-      end
-    end
-
-    private
-
-    def build_schema_context(name)
-      initializer = ActiveRecord::ModelSchema::SchemaContext.instance_method(:initialize)
-      arguments = initializer.arity == 1 ? [Shop] : [Shop, name]
-      ActiveRecord::ModelSchema::SchemaContext.new(*arguments)
+      assert_equal(payload, @codec.dump(shop))
+      assert_equal(shop, @codec.load(payload))
     end
   end
 

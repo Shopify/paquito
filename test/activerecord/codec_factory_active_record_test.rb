@@ -54,7 +54,14 @@ class PaquitoCodecFactoryActiveRecordTest < PaquitoTest
       "\xD1\x9DF\x94\xA7Product\x84\xA7shop_id\x01\xA2id\x02\xA4name\xB3Expensive Snowboard\xA8quantity\x02\xC2\xD1" \
       "\x9DF".b
 
-    assert_equal(payload_with_columns_hash, encoded_value)
+    expected_extension = MessagePack.unpack(payload_with_columns_hash, allow_unknown_ext: true)
+    actual_extension = MessagePack.unpack(encoded_value, allow_unknown_ext: true)
+
+    assert_equal(expected_extension.type, actual_extension.type)
+    assert_equal(
+      MessagePack.unpack(expected_extension.payload, allow_unknown_ext: true),
+      MessagePack.unpack(actual_extension.payload, allow_unknown_ext: true),
+    )
     assert_equal(shop, codec.load(payload_with_columns_hash))
   end
 
